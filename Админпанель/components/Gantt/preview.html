@@ -1,0 +1,14 @@
+<!-- @dsCard group="Данные" height=300 -->
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Gantt</title></head>
+<body>
+<div class="col">
+<div class="legend"><span><i style="background:var(--t-plan)"></i>план</span><span><i class="hatch" style="background-color:var(--t-prev)"></i>предварительный</span><span><i style="background:var(--morn-2);border:1px dashed var(--dusk-3)"></i>устаревший</span><span><i style="border:2px solid var(--warn-icon)"></i>внимание</span><span><i style="border:2px solid var(--danger)"></i>опасность</span><span><i style="background:var(--danger);width:2px"></i>сегодня</span></div>
+<div style="overflow-x:auto"><svg viewBox="0 0 680 190" style="min-width:600px;width:100%;display:block" role="img" aria-label="Диаграмма Ганта: пять эпиков Q4">
+<style>.gl{font:12.5px var(--font-sans);fill:var(--black)}.gm{font:11px var(--font-sans);fill:var(--dusk-1)}.gg{stroke:var(--morn-2)}.bt{font:600 11px var(--font-sans);fill:#fff}.b-plan{fill:var(--t-plan)}.b-pend{fill:var(--t-prev)}.b-old{fill:var(--morn-2);stroke:var(--dusk-3);stroke-dasharray:3 2}.b-warnb{fill:var(--t-plan);stroke:var(--warn-icon);stroke-width:2}.b-dang{fill:var(--t-plan);stroke:var(--danger);stroke-width:2}.today{stroke:var(--danger);stroke-width:2}</style>
+<defs><pattern id="h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="7" fill="#fff" fill-opacity=".4"/></pattern><pattern id="hg" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="7" fill="#A2A9B8" fill-opacity=".5"/></pattern></defs>
+<text x="204" y="14" class="gm">октябрь</text><line x1="200" y1="20" x2="200" y2="186" class="gg"/><text x="360" y="14" class="gm">ноябрь</text><line x1="356" y1="20" x2="356" y2="186" class="gg"/><text x="516" y="14" class="gm">декабрь</text><line x1="512" y1="20" x2="512" y2="186" class="gg"/><text x="0" y="45" class="gl">DATA-401 Витрина продаж</text><rect x="200" y="33" width="198" height="18" rx="4" class="b-plan"/><text x="0" y="77" class="gl">DATA-405 Миграция ETL</text><rect x="356" y="65" width="208" height="18" rx="4" class="b-pend"/><rect x="356" y="65" width="208" height="18" rx="4" fill="url(#h)"/><text x="364" y="78" class="bt">предв.</text><text x="0" y="109" class="gl">DATA-388 Старый отчёт</text><rect x="242" y="97" width="135" height="18" rx="4" class="b-old"/><rect x="242" y="97" width="135" height="18" rx="4" fill="url(#hg)"/><text x="0" y="141" class="gl">DATA-412 Модель оттока</text><rect x="439" y="129" width="208" height="18" rx="4" class="b-warnb"/><text x="0" y="173" class="gl">DATA-399 API выгрузок</text><rect x="522" y="161" width="156" height="18" rx="4" class="b-dang"/><line x1="460" y1="20" x2="460" y2="186" class="today"/></svg></div>
+</div>
+</body>
+</html>

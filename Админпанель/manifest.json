@@ -1,0 +1,97 @@
+{
+  "manifestVersion": 3,
+  "name": "Админпанель",
+  "namespace": "Admin",
+  "files": [
+    "components/ActionCard/README.md",
+    "components/AppShell/README.md",
+    "components/Badge/README.md",
+    "components/Banner/README.md",
+    "components/Button/README.md",
+    "components/Drawer/README.md",
+    "components/Gantt/README.md",
+    "components/Panel/README.md",
+    "components/Segmented/README.md",
+    "components/Select/README.md",
+    "components/Table/README.md",
+    "components/Tag/README.md",
+    "components/TextField/README.md",
+    "components/Tooltip/README.md",
+    "components/bundle.css",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "ActionCard",
+      "group": "Карточки",
+      "summary": "Карточка действия и карточка изменения."
+    },
+    {
+      "name": "AppShell",
+      "group": "Layout",
+      "summary": "Каркас страницы."
+    },
+    {
+      "name": "Badge",
+      "group": "Статусы",
+      "summary": "Статусы согласования: заполненный badge, приглушённый status-soft и счётчик count. Статус всегда имеет текст; цвет только усиливает."
+    },
+    {
+      "name": "Banner",
+      "group": "Обратная связь",
+      "summary": "Баннеры, чипы предупреждений и список проверок."
+    },
+    {
+      "name": "Button",
+      "group": "Действия",
+      "summary": "Кнопки: одно главное действие (primary) на карточку, панель или drawer; остальные — secondary или ghost."
+    },
+    {
+      "name": "Drawer",
+      "group": "Обратная связь",
+      "summary": "Drawer и toast."
+    },
+    {
+      "name": "Gantt",
+      "group": "Данные",
+      "summary": "Временные шкалы: Гант, полоса по годам, заполненность. Легенда всегда над диаграммой, с теми же образцами, что в элементах."
+    },
+    {
+      "name": "Panel",
+      "group": "Карточки",
+      "summary": "Панель, карточки показателей и полоса показателей."
+    },
+    {
+      "name": "Segmented",
+      "group": "Навигация",
+      "summary": "Переключатели: сегмент периода, вкладки, подвкладки, переключатель модулей."
+    },
+    {
+      "name": "Select",
+      "group": "Ввод",
+      "summary": "Выпадающий список и множественный выбор."
+    },
+    {
+      "name": "Table",
+      "group": "Данные",
+      "summary": "Таблица — основной носитель данных. Числа справа, tabular-nums; текст, даты и статусы слева."
+    },
+    {
+      "name": "Tag",
+      "group": "Статусы",
+      "summary": "Чипы, теги, источник данных и вакансия."
+    },
+    {
+      "name": "TextField",
+      "group": "Ввод",
+      "summary": "Текстовые поля, поле даты и числовое поле в таблице."
+    },
+    {
+      "name": "Tooltip",
+      "group": "Обратная связь",
+      "summary": "Тёмный тултип tt-box: фон tooltip-bg, белый текст 12.5 px, ширина 230 px, слой z-tooltip."
+    }
+  ],
+  "assetGroups": []
+}

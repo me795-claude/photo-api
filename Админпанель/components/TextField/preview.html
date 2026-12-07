@@ -1,0 +1,15 @@
+<!-- @dsCard group="Ввод" height=236 -->
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>TextField</title></head>
+<body>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px">
+<div class="field"><label for="a">Название команды <span class="req">*</span></label><input id="a" class="input" value="Платформа данных"></div>
+<div class="field"><label for="b">Руководитель направления <span class="req">*</span></label><input id="b" class="input is-error" placeholder="Выберите сотрудника"><span class="hint err">Поле обязательно</span></div>
+<div class="field"><label for="c">Норма, ч</label><input id="c" class="input is-warn num" value="520"><span class="hint warn">Выше нормы квартала (496 ч) — сохранение не блокируется</span></div>
+<div class="field"><label for="d">Период работ</label><div class="drp"><input id="d" class="input" value="01.10.2026 — 31.12.2026"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div></div>
+<div class="field"><label for="e">Комментарий</label><input id="e" class="input" placeholder="Причина изменения"></div>
+<div class="field"><label>Доля в таблице (hin)</label><div class="row"><input class="input hin" value="75" aria-label="Доля, %"><span class="muted">%</span><input class="input hin" value="0,75" aria-label="Доля ставки"><span class="muted">ст.</span></div><span class="hint">Шаг 5, диапазон 5–100; вне фокуса выглядит как текст</span></div>
+</div>
+</body>
+</html>

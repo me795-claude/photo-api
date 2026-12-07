@@ -1,129 +1,78 @@
-# Photo-API — проверка фото на пропуск через LLM
+# Photo Checker — сервис проверки фото на пропуск
 
-Сервис принимает фотографию, отправляет её в LLM через OpenAI-совместимый API (внутренний шлюз LLM `llm-api.hse.ru` или Open WebUI) и возвращает JSON с результатом по каждому из 9 требований документа «Требование к фото на пропуск». Архитектура описана в [Схема проверки фото через LLM.md](Схема%20проверки%20фото%20через%20LLM.md).
+Сервис проверяет фотографию на соответствие 9 требованиям «Требование к фото на пропуск» с помощью LLM и возвращает результат по каждому требованию в JSON. Требования к сервису — [docs/ТЗ.md](docs/ТЗ.md).
 
-```json
-{
-  "checks": [
-    { "test_type": "format",  "result": "successed", "comment": "" },
-    { "test_type": "glasses", "result": "failed",    "comment": "Тонированные стёкла — снимите очки или замените на прозрачные" }
-  ],
-  "overall": "failed",
-  "meta": { "...": "служебная информация: модель, время, ответ LLM и метрики проверок кодом" }
-}
-```
+| Каталог | Содержимое |
+|---|---|
+| `backend/` | API-сервис: Java 21, Spring Boot 4.1, Spring Security, MyBatis, Flyway |
+| `frontend/` | веб-интерфейс: Angular 22, дизайн-система «Админпанель» (`frontend/src/design-system`) |
+| `docs/` | техническое задание |
+| `Админпанель/` | исходная дизайн-система |
+| `prototype/` | прототип на Python (FastAPI): промпт, проверки кодом, тестовый набор из 25 фото — основа для этапа 2 |
 
-`test_type`: `format`, `quality`, `lighting_color`, `background`, `headwear`, `head_position`, `gaze_expression`, `face_eyes`, `glasses`.
+## Что готово (этап 1 из 4)
 
-## Быстрый старт
+- Схема БД целиком (пользователи, подключённые системы, история запросов, журнал действий) — Flyway `V1__init.sql`.
+- Первичный администратор из `.env` с обязательной сменой пароля при первом входе.
+- Вход по логину и паролю: серверная сессия, CSRF, блокировка входа на 15 минут после 5 неудачных попыток.
+- Роли `ADMIN` и `VIEWER`; заблокированный пользователь сразу теряет доступ.
+- Раздел «Пользователи»: список, создание с временным паролем, изменение роли, блокировка, сброс пароля.
+- Каркас интерфейса на дизайн-системе: шапка, боковое меню, тёмная тема, адаптивность.
+
+Дальше: этап 2 — проверка фото (`/api/v1/check`, тестовая страница), этап 3 — системы и история запросов, этап 4 — эксплуатация (ТЗ, раздел 13).
+
+## Запуск в Docker
 
 ```bash
 cp .env.example .env
 ```
 
-В `.env` укажите как минимум `LLM_API_KEY` (адрес шлюза и модель уже заданы), затем:
+В `.env` задайте `DB_PASSWORD` и `APP_ADMIN_INITIAL_PASSWORD`, затем:
 
 ```bash
 docker compose up -d --build
 ```
 
-- Веб-страница загрузки: http://localhost:8000
-- Swagger: http://localhost:8000/docs
-- Связь с LLM: http://localhost:8000/health/llm
+Интерфейс — http://localhost:8080 (порт меняется в `APP_PORT`). Войдите как `admin` с паролем из `APP_ADMIN_INITIAL_PASSWORD` — система попросит задать постоянный пароль.
 
-### API
+### Сеть Docker
 
-```bash
-curl -F "file=@photo.jpg" http://localhost:8000/api/check
+Адрес LLM-шлюза `llm-api.hse.ru` (172.21.211.184) попадает в диапазон 172.16.0.0/12, из которого Docker по умолчанию раздаёт подсети. Если какая-то сеть Docker на машине заняла 172.21.0.0/16, контейнеры не видят шлюз. Поэтому сеть проекта задана явно (`DOCKER_SUBNET=10.21.16.0/24`). Чтобы конфликт не возникал и у других проектов, добавьте в настройки Docker (`/etc/docker/daemon.json` или Docker Desktop → Settings → Docker Engine):
+
+```json
+{ "default-address-pools": [{ "base": "10.21.0.0/16", "size": 24 }] }
 ```
 
-`?meta=false` — вернуть только `checks` и `overall`.
+## Разработка
 
-### Прогон тестового набора
+Нужны JDK 21 и Node 24.
 
 ```bash
-docker compose run --rm testset
+cd backend && ./mvnw test
 ```
 
-В консоли — какие фото совпали с эталоном, точность по каждому `test_type`; полный отчёт — `results/report.json`.
-
-Другие команды CLI (внутри контейнера):
+Интеграционные тесты поднимают PostgreSQL 17 внутри процесса (zonky embedded-postgres), Docker не нужен.
 
 ```bash
-docker compose run --rm photo-check python -m app.cli models
+cd backend && DB_URL=jdbc:postgresql://localhost:5432/photochecker DB_USER=... DB_PASSWORD=... APP_ADMIN_INITIAL_PASSWORD=... ./mvnw spring-boot:run
 ```
 
 ```bash
-docker compose run --rm -v "$PWD/photos:/photos:ro" photo-check python -m app.cli check /photos
+cd frontend && npm ci && npx ng serve
 ```
 
-### Проверка без настоящей LLM
+Frontend на http://localhost:4200 проксирует `/api` на backend `localhost:8080` (`frontend/proxy.conf.json`).
 
-В `.env` поставьте `LLM_BASE_URL=http://mock-llm:3000`, затем:
+## API веб-интерфейса (этап 1)
 
-```bash
-docker compose --profile mock up -d --build
-```
-
-Заглушка (`app/mock_llm.py`) проверяет формат запроса и отвечает по схеме. `MOCK_FAIL=glasses,face_eyes` — какие пункты «провалить», `MOCK_REJECT_JSON_SCHEMA=true` — проверить откат на `json_object`.
-
-## Настройки (.env)
-
-| Переменная | По умолчанию | Назначение |
+| Метод | Путь | Доступ |
 |---|---|---|
-| `LLM_BASE_URL` | `https://llm-api.hse.ru` | адрес шлюза LLM или Open WebUI (без пути) |
-| `LLM_CHAT_PATH` | `/v1/chat/completions` | путь чата; для Open WebUI — `/api/chat/completions` |
-| `LLM_MODELS_PATH` | `/v1/models` | путь списка моделей; для Open WebUI — `/api/models` |
-| `LLM_API_KEY` | — | ключ (`Authorization: Bearer ...`) |
-| `LLM_STREAM` | `true` | потоковый ответ (SSE); для шлюза обязателен — без потока он рвёт соединение через ~30 с |
-| `LLM_VERIFY_SSL` | `true` | проверять TLS-сертификат |
-| `HTTPS_PROXY`, `NO_PROXY` | — | корпоративный прокси, если шлюз доступен только через него |
+| POST | `/api/auth/login`, `/api/auth/logout` | все |
+| GET | `/api/auth/me` | вошедший пользователь |
+| POST | `/api/auth/change-password` | вошедший пользователь |
+| GET, POST | `/api/admin/users` | ADMIN |
+| PUT | `/api/admin/users/{id}` | ADMIN |
+| POST | `/api/admin/users/{id}/block`, `/unblock`, `/reset-password` | ADMIN |
+| GET | `/actuator/health` | все |
 
-Старые имена `OPENWEBUI_URL`, `OPENWEBUI_API_KEY`, `OPENWEBUI_VERIFY_SSL` тоже понимаются.
-| `LLM_MODEL` | `qwen3.8-flash-next` | модель с поддержкой изображений |
-| `LLM_RESPONSE_FORMAT` | `json_schema` | `json_schema` / `json_object` / `none`; при отказе модели — автоматический откат |
-| `LLM_MAX_RETRIES` | `2` | повторы, если ответ не по схеме или сервер вернул 429/5xx |
-| `LLM_TEMPERATURE`, `LLM_SEED`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT` | `0`, `42`, `2000`, `180` | параметры запроса |
-| `LLM_EXTRA_PARAMS` | — | доп. поля запроса в JSON, напр. `{"chat_template_kwargs":{"enable_thinking":false}}` |
-| `IMAGE_MAX_SIDE` | `1024` | до какого размера уменьшать фото перед отправкой |
-| `LOCAL_CHECKS` | `true` | проверки кодом: пропорции, ч/б, пересвет/затемнение, резкость |
-| `LOCAL_ASPECT_TOLERANCE` | `0.04` | допустимое отклонение от 35×45 |
-| `LOCAL_BLUR_THRESHOLD` | `2` | порог резкости (только явный расфокус; для фото с камеры можно 10–20) |
-| `LOCAL_OVEREXPOSED_FRAC`, `LOCAL_UNDEREXPOSED_FRAC` | `0.20`, `0.35` | доля «выбитых» пикселей в зоне лица |
-| `APP_PORT` | `8000` | порт сервиса на хосте |
-
-## Как устроена проверка
-
-1. Фото поворачивается по EXIF, уменьшается до `IMAGE_MAX_SIDE` и кодируется в JPEG.
-2. **Проверки кодом** (`app/local_checks.py`): пропорции кадра, цветное ли фото, пересвет/затемнение лица, резкость. Они могут только перевести пункт в `failed`.
-3. **LLM** (`app/llm.py`): `POST {LLM_BASE_URL}{LLM_CHAT_PATH}` (по умолчанию потоком, SSE), фото — `image_url` с `data:image/jpeg;base64,...`, строгая JSON Schema ответа. Ответ очищается от `<think>` и markdown, проверяется (все 9 пунктов, без повторов). Если ответ не по схеме — модель переспрашивается с описанием ошибки.
-4. Итог: результат LLM + проверки кодом; `overall = successed`, только если все 9 пунктов пройдены.
-
-## Тестовый набор
-
-`testset/images/` — 25 фото из иллюстраций документа (по каждому требованию примеры «не подходит» и «подходит»). Значки ✘/✔ удалены, чтобы не подсказывать модели ответ; разрешение повышено нейросетью EDSR x4 и кадр обрезан до 35×45.
-`testset/expected.json` — эталон: какой результат ожидается по проверяемому пункту и итоговый вердикт.
-
-Пересобрать набор (нужны исходный документ `Требование к фото на пропуск.docx` — в репозиторий он не входит, — OpenCV и веса EDSR):
-
-```bash
-pip install -r tools/requirements-tools.txt
-```
-
-```bash
-curl -L -o EDSR_x4.pb https://raw.githubusercontent.com/Saafke/EDSR_Tensorflow/master/models/EDSR_x4.pb
-```
-
-```bash
-python tools/build_testset.py --docx "Требование к фото на пропуск.docx" --model EDSR_x4.pb --out testset
-```
-
-## Перед запуском с настоящей LLM
-
-- Модель принимает изображения (`image_url`). Для Open WebUI у модели должна быть включена **Vision** (Admin → Settings → Models → Capabilities).
-- API-ключи разрешены администратором (Admin → Settings → General → Enable API Keys).
-- Контейнер должен иметь доступ к шлюзу. Проверка из контейнера:
-  `docker compose exec photo-check python -c "import os,httpx; print(httpx.get(os.environ['LLM_BASE_URL']+'/v1/models', headers={'Authorization':'Bearer '+os.environ['LLM_API_KEY']}, timeout=10).status_code)"`.
-  Если с хоста шлюз отвечает, а из контейнера нет — нужен VPN/DNS внутренней сети или `HTTPS_PROXY`.
-- В ответе сервиса `meta.gateway` содержит `x-request-id` и фактическую модель — их можно передать команде шлюза.
-- `pplx-embed-v1-4b` и `nemotron-rerank-1b-v` — текстовые модели, в проверке фото не используются.
+Ошибки — `application/problem+json` с полями `code` и `detail` (для формы — ещё `fields`). Swagger UI — `/api/docs` после входа.

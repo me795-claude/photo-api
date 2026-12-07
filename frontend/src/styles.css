@@ -1,0 +1,22 @@
+/* Общие стили приложения поверх дизайн-системы (src/design-system). Цвета — только токены. */
+html, body { height: 100%; }
+body { margin: 0; }
+h1, h2, h3 { margin: 0; }
+[hidden] { display: none !important; }
+
+.page-narrow { max-width: 440px; }
+.page-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.form-grid { display: flex; flex-direction: column; gap: var(--space-14); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.secret-box { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px dashed var(--morn-1); border-radius: var(--radius-sm); background: var(--morn-3); font-size: 18px; letter-spacing: .04em; }
+.secret-box .mono { flex: 1; overflow-wrap: anywhere; }
+
+.actions { justify-content: flex-end; gap: 0 4px; }
+
+@media (max-width: 1100px) {
+  .hide-md { display: none; }
+}
+@media (max-width: 700px) {
+  .hide-sm, .hide-md { display: none; }
+}

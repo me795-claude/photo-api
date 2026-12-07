@@ -1,0 +1,14 @@
+<!-- @dsCard group="Обратная связь" height=420 -->
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Drawer</title></head>
+<body>
+<div class="scrim" style="display:flex;justify-content:flex-end;align-items:stretch;gap:24px;padding:12px;border-radius:var(--radius-md);position:relative;min-height:380px">
+<div class="toast" role="status" style="position:absolute;left:24px;bottom:24px">Изменения сохранены <a href="#">Отменить</a></div>
+<div class="drawer"><header><h2>Карточка сотрудника</h2><button class="btn btn-icon" aria-label="Закрыть" title="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+<div class="body"><div class="row"><b>Иванова А. С.</b><span class="srcb core" title="Из Ядра">Ядро</span></div>
+<table class="tbl mini"><thead><tr><th>Команда</th><th class="num">Доля, %</th></tr></thead><tbody><tr><td>BI</td><td class="num">60</td></tr><tr><td>Core API</td><td class="num">40</td></tr><tr><td>Платформа данных</td><td class="num">15</td></tr></tbody><tfoot><tr><td>Итого</td><td class="num" style="color:var(--danger)">115</td></tr></tfoot></table>
+<div class="field"><label for="r">Причина изменения <span class="req">*</span></label><input id="r" class="input" placeholder="Обязательно после утверждения"></div></div>
+<footer><button class="btn btn-secondary">Отмена</button><button class="btn btn-primary">Сохранить</button></footer></div></div>
+</body>
+</html>

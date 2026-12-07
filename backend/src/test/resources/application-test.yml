@@ -1,0 +1,4 @@
+app:
+  admin:
+    login: admin
+    initial-password: Initial-Pass-1

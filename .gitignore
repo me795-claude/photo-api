@@ -1,8 +1,24 @@
 .env
+.DS_Store
+*.docx
+design.zip
+
+# backend
+backend/target/
+*.iml
+.idea/
+
+# frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# локальный запуск в Claude Code (пути и пароли для разработки)
+.claude/launch.json
+
+# прототип (Python)
 __pycache__/
 *.pyc
 .venv/
-.DS_Store
-*.docx
-results/*
-!results/.gitkeep
+prototype/results/*
+!prototype/results/.gitkeep

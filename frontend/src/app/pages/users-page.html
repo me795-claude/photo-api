@@ -1,0 +1,148 @@
+<div class="col">
+  <div class="row" style="justify-content: space-between">
+    <p class="muted" style="margin: 0">Учётные записи для входа в веб-интерфейс сервиса.</p>
+    <button type="button" class="btn btn-primary" (click)="openCreate()"><app-icon name="plus" />Создать пользователя</button>
+  </div>
+
+  @if (formError() && !drawer()) {
+    <div class="banner danger" role="alert"><app-icon name="alert" [size]="18" /><div>{{ formError() }}</div></div>
+  }
+
+  @if (loadError()) {
+    <div class="banner danger" role="alert">
+      <app-icon name="alert" [size]="18" />
+      <div>Список пользователей не загружен: {{ loadError() }} <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Повторить</button></div>
+    </div>
+  } @else if (loading() && users().length === 0) {
+    <p class="muted">Загрузка…</p>
+  } @else {
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th scope="col">Пользователь</th>
+            <th scope="col">Роль</th>
+            <th scope="col">Статус</th>
+            <th scope="col" class="hide-sm">Последний вход</th>
+            <th scope="col" class="hide-md">Создан</th>
+            <th scope="col"><span class="sr-only">Действия</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of users(); track u.id) {
+            <tr [class.sel]="confirm()?.user?.id === u.id">
+              <td>
+                <div>{{ u.fullName || '—' }} @if (isMe(u)) { <span class="tag pill">это вы</span> }</div>
+                <div class="hint mono">{{ u.login }}</div>
+              </td>
+              <td><span class="tag" [class.role]="u.role === 'ADMIN'">{{ roleTitle[u.role] }}</span></td>
+              <td>
+                @let s = status(u);
+                <span class="status-soft" [class]="s.cls">{{ s.text }}</span>
+              </td>
+              <td class="hide-sm">{{ formatDateTime(u.lastLoginAt) }}</td>
+              <td class="hide-md">{{ formatDateTime(u.createdAt) }}</td>
+              <td>
+                <div class="row actions">
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="openEdit(u)">Изменить</button>
+                  <button type="button" class="btn btn-ghost btn-sm" [disabled]="!u.active"
+                          [title]="u.active ? 'Выдать новый временный пароль' : 'Сначала разблокируйте пользователя'"
+                          (click)="askConfirm(u, 'reset')">Сбросить пароль</button>
+                  @if (u.active) {
+                    <button type="button" class="btn btn-ghost btn-sm" [disabled]="isMe(u)"
+                            [title]="isMe(u) ? 'Нельзя заблокировать самого себя' : 'Закрыть доступ к веб-интерфейсу'"
+                            (click)="askConfirm(u, 'block')">Заблокировать</button>
+                  } @else {
+                    <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy()" (click)="unblock(u)">Разблокировать</button>
+                  }
+                </div>
+              </td>
+            </tr>
+            @if (confirm()?.user?.id === u.id) {
+              @let c = confirm()!;
+              <tr>
+                <td colspan="6">
+                  <div class="banner confirm" role="alertdialog" aria-labelledby="confirm-text">
+                    @if (c.action === 'block') {
+                      <div id="confirm-text"><b>Заблокировать {{ u.fullName || u.login }}?</b> Пользователь сразу потеряет доступ к веб-интерфейсу, текущая сессия завершится. Разблокировать можно в любой момент.</div>
+                    } @else {
+                      <div id="confirm-text"><b>Сбросить пароль {{ u.fullName || u.login }}?</b> Текущий пароль перестанет действовать. Новый временный пароль будет показан один раз — передайте его пользователю.</div>
+                    }
+                    <div class="row">
+                      <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="confirmAction()">
+                        {{ c.action === 'block' ? 'Заблокировать' : 'Сбросить пароль' }}
+                      </button>
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="confirm.set(null)">Отмена</button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@let d = drawer();
+<app-drawer [open]="!!d" (closed)="closeDrawer()"
+            [title]="d?.mode === 'create' ? 'Новый пользователь' : d?.mode === 'edit' ? 'Изменение пользователя' : 'Временный пароль'">
+  @if (d?.mode === 'password' && d; as p) {
+    @if (p.mode === 'password') {
+      <div class="banner warn">
+        <app-icon name="alert" [size]="18" />
+        <div>Пароль показывается один раз. Передайте его пользователю {{ p.user.fullName || p.user.login }}: при первом входе система попросит задать постоянный пароль.</div>
+      </div>
+      <div class="field">
+        <label>Логин</label>
+        <div class="mono">{{ p.user.login }}</div>
+      </div>
+      <div class="field">
+        <label>Временный пароль</label>
+        <div class="secret-box">
+          <span class="mono">{{ p.password }}</span>
+          <button type="button" class="btn btn-icon" aria-label="Скопировать пароль" title="Скопировать пароль" (click)="copy(p.password)">
+            <app-icon name="copy" />
+          </button>
+        </div>
+      </div>
+    }
+  } @else {
+    <form class="form-grid" [formGroup]="form" (ngSubmit)="save()" id="user-form" novalidate>
+      @if (formError()) {
+        <div class="banner danger" role="alert"><app-icon name="alert" [size]="18" /><div>{{ formError() }}</div></div>
+      }
+      <div class="field">
+        <label for="u-login">Логин <span class="req">*</span></label>
+        <input id="u-login" class="input mono" formControlName="login" autocomplete="off" [class.is-error]="fieldInvalid('login')" aria-describedby="u-login-hint" />
+        <span id="u-login-hint" class="hint" [class.err]="fieldInvalid('login')">
+          {{ fieldErrors()['login'] || (d?.mode === 'edit' ? 'Логин после создания не меняется.' : 'От 3 до 64 символов: латинские буквы, цифры, точка, дефис, подчёркивание.') }}
+        </span>
+      </div>
+      <div class="field">
+        <label for="u-name">ФИО <span class="req">*</span></label>
+        <input id="u-name" class="input" formControlName="fullName" autocomplete="off" [class.is-error]="fieldInvalid('fullName')" />
+        @if (fieldInvalid('fullName')) { <span class="hint err">{{ fieldErrors()['fullName'] || 'Обязательно.' }}</span> }
+      </div>
+      <div class="field">
+        <label for="u-role">Роль</label>
+        <select id="u-role" class="select" formControlName="role">
+          @for (r of roles; track r[0]) { <option [value]="r[0]">{{ r[1] }}</option> }
+        </select>
+        <span class="hint">Администратор управляет пользователями и системами; наблюдатель видит только историю запросов и статистику.</span>
+      </div>
+    </form>
+  }
+
+  <ng-container drawer-footer>
+    @if (d?.mode === 'password') {
+      <button type="button" class="btn btn-primary" (click)="closeDrawer()">Готово</button>
+    } @else {
+      <button type="button" class="btn btn-secondary" (click)="closeDrawer()">Отмена</button>
+      <button type="submit" form="user-form" class="btn btn-primary" [disabled]="busy()">
+        {{ d?.mode === 'create' ? 'Создать' : 'Сохранить' }}
+      </button>
+    }
+  </ng-container>
+</app-drawer>

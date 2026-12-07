@@ -1,0 +1,42 @@
+<header class="topbar">
+  <a routerLink="/check" class="brand">Проверка фото на пропуск</a>
+  <div class="spacer"></div>
+  @if (auth.user(); as u) {
+    <span class="me hide-sm">Я — {{ u.fullName || u.login }}</span>
+    <span class="avatar" [title]="u.fullName || u.login">{{ initials() }}</span>
+    <button type="button" class="btn btn-sm top-btn" (click)="logout()">
+      <app-icon name="logout" />Выйти
+    </button>
+  } @else {
+    <a routerLink="/login" class="btn btn-sm top-btn"><app-icon name="login" />Войти</a>
+  }
+</header>
+
+<div class="body">
+  <nav class="side" aria-label="Разделы">
+    @for (item of nav(); track item.path) {
+      <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
+         [title]="item.title" [attr.aria-label]="item.title">
+        <app-icon [name]="item.icon" [size]="22" />
+      </a>
+    }
+  </nav>
+
+  <div class="main">
+    <div class="subheader">
+      @if (crumb()) { <div class="hint">{{ crumb() }}</div> }
+      <h1>{{ title() }}</h1>
+      <nav class="tabs mobile-nav" aria-label="Разделы">
+        @for (item of nav(); track item.path) {
+          <a [routerLink]="item.path" routerLinkActive ariaCurrentWhenActive="page">{{ item.title }}</a>
+        }
+      </nav>
+    </div>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<footer class="footer">Сервис проверки фото на пропуск · версия 0.1</footer>
+<app-toast />

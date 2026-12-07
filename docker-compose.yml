@@ -1,37 +1,55 @@
-# Запуск сервиса:          docker compose up -d --build     → http://localhost:8000
-# Прогон тестового набора: docker compose run --rm testset
-# Без настоящей LLM:       docker compose --profile mock up -d mock-llm
-#                          (и в .env: LLM_BASE_URL=http://mock-llm:3000)
-
-x-app: &app
-  build: .
-  image: photo-api:latest
-  env_file: .env
-  extra_hosts:
-    - "host.docker.internal:host-gateway"   # доступ к сервисам на хост-машине (Linux)
+# Сервис проверки фото на пропуск: PostgreSQL 17 + backend (Spring Boot) + frontend (Angular, nginx).
+#   cp .env.example .env    — заполнить пароли
+#   docker compose up -d --build
+#   → http://localhost:${APP_PORT:-8080}
 
 services:
-  photo-check:
-    <<: *app
-    container_name: photo-check
-    ports:
-      - "${APP_PORT:-8000}:8000"
+  postgres:
+    image: postgres:17-alpine
     restart: unless-stopped
-
-  testset:
-    <<: *app
-    profiles: ["test"]
-    command: ["python", "-m", "app.cli", "testset", "--dir", "/app/testset", "--out", "/app/results/report.json"]
+    environment:
+      POSTGRES_DB: ${DB_NAME:-photochecker}
+      POSTGRES_USER: ${DB_USER:-photochecker}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в .env}
     volumes:
-      - ./testset:/app/testset:ro
-      - ./results:/app/results
-
-  mock-llm:
-    <<: *app
-    profiles: ["mock"]
-    container_name: mock-llm
-    command: ["uvicorn", "app.mock_llm:app", "--host", "0.0.0.0", "--port", "3000"]
-    ports:
-      - "3000:3000"
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
-      disable: true
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    image: photo-checker-backend:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-photochecker}
+      PHOTO_STORAGE_DIR: /data/photos
+    volumes:
+      - photos:/data/photos
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    image: photo-checker-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  photos:
+
+# Подсеть вне 172.16.0.0/12: адрес LLM-шлюза (172.21.211.184) попадает в этот диапазон,
+# и при сети Docker из него контейнеры не видят шлюз. См. README, раздел «Сеть Docker».
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${DOCKER_SUBNET:-10.21.16.0/24}
