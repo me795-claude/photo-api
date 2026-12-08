@@ -1,0 +1,95 @@
+<div class="layout">
+  <section class="panel">
+    <h3>Фото</h3>
+    <label class="drop" [class.over]="dragOver()" [class.has]="preview()" [class.disabled]="busy()"
+           (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+      <input type="file" [accept]="accept" (change)="onPick($event)" [disabled]="busy()" />
+      @if (preview(); as src) {
+        <img [src]="src" alt="Выбранное фото" />
+      } @else {
+        <app-icon name="camera" [size]="32" />
+        <b>Перетащите фото сюда</b>
+        <span class="muted">или нажмите, чтобы выбрать файл · JPEG, PNG, WebP до 15 МБ</span>
+      }
+    </label>
+    @if (file(); as f) {
+      <div class="file muted">{{ f.name }} · {{ size(f.size) }}</div>
+    }
+    <div class="row actions">
+      <button type="button" class="btn btn-primary" [disabled]="!file() || busy()" (click)="check()">
+        <app-icon name="check" />{{ busy() ? 'Проверяем…' : 'Проверить' }}
+      </button>
+      @if (file() && !busy()) {
+        <button type="button" class="btn btn-ghost" (click)="clear()">Выбрать другое</button>
+      }
+    </div>
+    <p class="muted note">Фото с этой страницы не сохраняется: в журнал попадает только результат.</p>
+  </section>
+
+  <div class="col">
+    @if (busy()) {
+      <section class="panel progress" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <div>
+          <b>Проверяем фото — {{ elapsed() }} с</b>
+          <div class="muted">Обычно 5–30 секунд, при высокой нагрузке — до 2 минут.</div>
+        </div>
+      </section>
+    }
+
+    @if (error(); as p) {
+      <div class="banner danger" role="alert">
+        <app-icon name="alert" [size]="18" />
+        <div>
+          <b>{{ p.detail }}</b>
+          @if (hint(p); as h) { <div>{{ h }}</div> }
+        </div>
+      </div>
+    }
+
+    @if (result(); as r) {
+      <section class="panel">
+        <h3>
+          Результат
+          @if (r.overall === 'successed') {
+            <span class="badge ok">Фото подходит</span>
+          } @else {
+            <span class="badge danger">Не подходит · {{ failedCount() }} из {{ r.checks.length }}</span>
+          }
+        </h3>
+        <ul class="checks result">
+          @for (c of r.checks; track c.test_type) {
+            <li [class.okk]="c.result === 'successed'" [class.hard]="c.result === 'failed'">
+              <div>
+                <span class="t">{{ title(c.test_type) }}</span>
+                @if (c.comment) { <div class="comment">{{ c.comment }}</div> }
+              </div>
+            </li>
+          }
+        </ul>
+        @if (metaLine()) { <div class="muted meta">{{ metaLine() }}</div> }
+      </section>
+
+      <section class="panel">
+        <h3>
+          Ответ API (JSON)
+          <button type="button" class="btn btn-ghost btn-sm" (click)="copyJson()"><app-icon name="copy" />Копировать</button>
+        </h3>
+        <pre class="json">{{ json() }}</pre>
+      </section>
+    } @else if (!busy() && !error()) {
+      <section class="panel">
+        <h3>Требования к фото</h3>
+        @if (testTypes().length) {
+          <ul class="checks requirements">
+            @for (t of testTypes(); track t.test_type) {
+              <li class="okk"><div><span class="t">{{ t.title }}</span><div class="comment">{{ t.description }}</div></div></li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">Загрузите фото — сервис проверит его по 9 требованиям к фото на пропуск.</p>
+        }
+      </section>
+    }
+  </div>
+</div>

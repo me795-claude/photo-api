@@ -25,6 +25,7 @@ server:
         secure: ${SESSION_COOKIE_SECURE:false}
 
 mybatis:
+  type-handlers-package: ru.hse.photochecker.typeHandler
   configuration:
     map-underscore-to-camel-case: true
     arg-name-based-constructor-auto-mapping: true
@@ -53,6 +54,38 @@ app:
     max-failed-attempts: ${LOGIN_MAX_FAILED_ATTEMPTS:5}
     lock-duration: ${LOGIN_LOCK_DURATION:15m}
     password-min-length: ${PASSWORD_MIN_LENGTH:10}
+
+check:
+  image-max-side: ${IMAGE_MAX_SIDE:1024}
+  jpeg-quality: ${IMAGE_JPEG_QUALITY:0.9}
+  max-pixels: ${IMAGE_MAX_PIXELS:40000000}
+  local-checks: ${LOCAL_CHECKS:true}
+  aspect-tolerance: ${LOCAL_ASPECT_TOLERANCE:0.04}
+  blur-threshold: ${LOCAL_BLUR_THRESHOLD:2.0}
+  overexposed-frac: ${LOCAL_OVEREXPOSED_FRAC:0.20}
+  underexposed-frac: ${LOCAL_UNDEREXPOSED_FRAC:0.35}
+  max-concurrent: ${CHECK_MAX_CONCURRENT:10}
+  queue-timeout: ${CHECK_QUEUE_TIMEOUT:60s}
+  total-timeout: ${CHECK_TOTAL_TIMEOUT:120s}
+  public-rate-limit-per-min: ${PUBLIC_RATE_LIMIT_PER_MIN:10}
+  photo-storage-dir: ${PHOTO_STORAGE_DIR:}
+
+llm:
+  base-url: ${LLM_BASE_URL:https://llm-api.hse.ru}
+  chat-path: ${LLM_CHAT_PATH:/v1/chat/completions}
+  models-path: ${LLM_MODELS_PATH:/v1/models}
+  api-key: ${LLM_API_KEY:}
+  model: ${LLM_MODEL:qwen3.8-flash-next}
+  stream: ${LLM_STREAM:true}
+  verify-ssl: ${LLM_VERIFY_SSL:true}
+  request-timeout: ${LLM_TIMEOUT:110s}
+  temperature: ${LLM_TEMPERATURE:0}
+  max-tokens: ${LLM_MAX_TOKENS:2000}
+  seed: ${LLM_SEED:42}
+  response-format: ${LLM_RESPONSE_FORMAT:json_schema}
+  max-retries: ${LLM_MAX_RETRIES:2}
+  extra-params: '${LLM_EXTRA_PARAMS:{"chat_template_kwargs":{"enable_thinking":false}}}'
+  system-prompt-file: ${LLM_SYSTEM_PROMPT_FILE:}
 
 logging:
   level:
