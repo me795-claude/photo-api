@@ -37,6 +37,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/auth/login", "/api/auth/logout").permitAll()
                         .requestMatchers("/api/public/**").permitAll()
+                        // внешние системы: аутентификация заголовками в CheckApiController
+                        .requestMatchers("/api/v1/**").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/api/admin/users/**", "/api/admin/systems/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

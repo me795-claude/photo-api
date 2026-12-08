@@ -5,14 +5,18 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import ru.hse.photochecker.service.ServiceException;
 
@@ -23,8 +27,27 @@ public class ApiExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler(ServiceException.class)
-    public ProblemDetail service(ServiceException e) {
-        return problem(e.status(), e.code(), e.getMessage());
+    public ResponseEntity<ProblemDetail> service(ServiceException e) {
+        ProblemDetail p = problem(e.status(), e.code(), e.getMessage());
+        e.properties().forEach(p::setProperty);
+        ResponseEntity.BodyBuilder r = ResponseEntity.status(e.status());
+        if (e.properties().get("retryAfter") instanceof Number n) {
+            r.header(HttpHeaders.RETRY_AFTER, String.valueOf(n.longValue()));
+        }
+        return r.body(p);
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ProblemDetail noFile(MissingServletRequestPartException e) {
+        return problem(HttpStatus.BAD_REQUEST, "NO_FILE", "Приложите фото в поле формы «" + e.getRequestPartName() + "».");
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ProblemDetail notMultipart(MultipartException e) {
+        if (e instanceof MaxUploadSizeExceededException tooLarge) {
+            return tooLarge(tooLarge);
+        }
+        return problem(HttpStatus.BAD_REQUEST, "NO_FILE", "Отправьте фото как multipart/form-data в поле «file».");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -43,7 +66,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail tooLarge(MaxUploadSizeExceededException e) {
-        return problem(HttpStatus.CONTENT_TOO_LARGE, "FILE_TOO_LARGE", "Файл больше допустимого размера.");
+        return problem(HttpStatus.CONTENT_TOO_LARGE, "FILE_TOO_LARGE", "Файл больше допустимого размера: уменьшите фото.");
     }
 
     @ExceptionHandler(Exception.class)

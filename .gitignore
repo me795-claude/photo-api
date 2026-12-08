@@ -21,4 +21,5 @@ __pycache__/
 *.pyc
 .venv/
 prototype/results/*
+tools/results/
 !prototype/results/.gitkeep
