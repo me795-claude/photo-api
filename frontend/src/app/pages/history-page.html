@@ -1,0 +1,224 @@
+@let fl = f();
+<div class="col">
+  <section class="panel filters" aria-label="Фильтры">
+    <div class="field">
+      <label for="h-system">Система</label>
+      <select id="h-system" class="select" [ngModel]="fl.system" (ngModelChange)="set('system', $event)">
+        <option value="">Все системы</option>
+        <option value="web">Тестовая страница</option>
+        @for (s of systems(); track s.id) {
+          <option [value]="'' + s.id">{{ s.name }}{{ s.active ? '' : ' (отключена)' }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="h-status">Статус</label>
+      <select id="h-status" class="select" [ngModel]="fl.status" (ngModelChange)="set('status', $event)">
+        <option value="">Все</option>
+        <option value="SUCCESS">Выполнен</option>
+        <option value="ERROR">Ошибка</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="h-overall">Вердикт</label>
+      <select id="h-overall" class="select" [ngModel]="fl.overall" (ngModelChange)="set('overall', $event)">
+        <option value="">Все</option>
+        <option value="successed">Прошло проверку</option>
+        <option value="failed">Не прошло</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="h-period">Период</label>
+      <select id="h-period" class="select" [ngModel]="fl.period" (ngModelChange)="set('period', $event)">
+        <option value="today">Сегодня</option>
+        <option value="7d">7 дней</option>
+        <option value="30d">30 дней</option>
+        <option value="all">Всё время</option>
+        <option value="custom">Свой период</option>
+      </select>
+    </div>
+    @if (fl.period === 'custom') {
+      <div class="field">
+        <label for="h-from">С</label>
+        <input id="h-from" class="input" type="date" [ngModel]="fl.from" (ngModelChange)="set('from', $event)" [class.is-error]="periodError()" />
+      </div>
+      <div class="field">
+        <label for="h-to">По</label>
+        <input id="h-to" class="input" type="date" [ngModel]="fl.to" (ngModelChange)="set('to', $event)" [class.is-error]="periodError()" />
+      </div>
+    }
+    <div class="row filter-actions">
+      @if (filtered()) {
+        <button type="button" class="btn btn-ghost" (click)="reset()">Сбросить</button>
+      }
+      <button type="button" class="btn btn-secondary" [disabled]="exporting() || !page()?.total" (click)="exportXlsx()"
+              title="Выгрузить все записи по текущим фильтрам (до 100 000)">
+        <app-icon name="download" />{{ exporting() ? 'Формируем…' : 'Выгрузить в XLSX' }}
+      </button>
+    </div>
+    @if (periodError()) { <span class="hint err period-err">{{ periodError() }}</span> }
+  </section>
+
+  @if (stats(); as s) {
+    <div class="cstrip" role="group" aria-label="Показатели за период">
+      <div><span class="v">{{ s.total.toLocaleString('ru-RU') }}</span><span class="l">Всего запросов</span></div>
+      <div><span class="v ok-v">{{ s.successed.toLocaleString('ru-RU') }}</span><span class="l">Прошли проверку {{ percent(s.successed, s.total) }}</span></div>
+      <div [class.over]="s.failed > 0"><span class="v">{{ s.failed.toLocaleString('ru-RU') }}</span><span class="l">Не прошли {{ percent(s.failed, s.total) }}</span></div>
+      <div [class.warnc]="s.errors > 0"><span class="v">{{ s.errors.toLocaleString('ru-RU') }}</span><span class="l">Ошибки {{ percent(s.errors, s.total) }}</span></div>
+      <div><span class="v">{{ seconds(s.avgDurationMs) }}</span><span class="l">Среднее время проверки</span></div>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="banner danger" role="alert">
+      <app-icon name="alert" [size]="18" />
+      <div>История не загружена: {{ error() }} <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Повторить</button></div>
+    </div>
+  } @else if (page(); as p) {
+    @if (p.total === 0) {
+      <section class="panel">
+        <h3>Запросов нет</h3>
+        <p class="muted" style="margin: 0">
+          @if (filtered()) { По выбранным фильтрам ничего не найдено — измените период или сбросьте фильтры. }
+          @else { За последние 30 дней проверок не было. }
+        </p>
+      </section>
+    } @else {
+      <div class="tbl-wrap" [class.dim]="loading()">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th scope="col">Дата и время</th>
+              <th scope="col">Система</th>
+              <th scope="col">Результат</th>
+              <th scope="col" class="hide-md">Не пройдено</th>
+              <th scope="col" class="num hide-sm">Время</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (i of p.items; track i.id) {
+              @let r = result(i);
+              <tr class="clickable" [class.sel]="selectedId() === i.id" (click)="open(i)">
+                <td class="nowrap">
+                  <button type="button" class="link-btn" (click)="$event.stopPropagation(); open(i)"
+                          [attr.aria-label]="'Открыть запрос от ' + formatDateTime(i.createdAt)">{{ formatDateTime(i.createdAt) }}</button>
+                  @if (i.hasPhoto) { <app-icon name="image" [size]="14" class="photo-ic" title="Фото сохранено" /> }
+                </td>
+                <td>
+                  <div>{{ systemLabel(i) }}</div>
+                  @if (i.systemCode) { <div class="hint mono">{{ i.systemCode }}</div> }
+                </td>
+                <td><span class="status-soft" [class]="r.cls">{{ r.text }}</span></td>
+                <td class="hide-md">
+                  @if (i.status === 'ERROR') {
+                    <span class="hint err-text">{{ i.errorMessage }}</span>
+                  } @else {
+                    <div class="tags">
+                      @for (t of i.failedTypes; track t) { <span class="tag danger">{{ types.title(t) }}</span> }
+                    </div>
+                  }
+                </td>
+                <td class="num hide-sm">{{ seconds(i.durationMs) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="row pager">
+        <span class="muted">{{ range() }}</span>
+        <div class="spacer"></div>
+        <label for="h-size" class="muted">На странице</label>
+        <select id="h-size" class="select size" [ngModel]="fl.size" (ngModelChange)="set('size', +$event)">
+          @for (s of sizes; track s) { <option [value]="s">{{ s }}</option> }
+        </select>
+        <button type="button" class="btn btn-secondary btn-sm" [disabled]="fl.page === 0 || loading()" (click)="set('page', fl.page - 1)">Назад</button>
+        <button type="button" class="btn btn-secondary btn-sm" [disabled]="lastPage() || loading()" (click)="set('page', fl.page + 1)">Вперёд</button>
+      </div>
+    }
+  } @else {
+    <p class="muted">Загрузка…</p>
+  }
+</div>
+
+<app-drawer [open]="!!selectedId()" (closed)="close()" [wide]="true" title="Запрос на проверку">
+  @if (detailError()) {
+    <div class="banner danger" role="alert"><app-icon name="alert" [size]="18" /><div>{{ detailError() }}</div></div>
+  } @else if (detail(); as d) {
+    <div class="form-grid">
+      <div class="row">
+        @if (d.status === 'ERROR') {
+          <span class="status-soft pending">Ошибка</span>
+        } @else {
+          <span class="status-soft" [class.ok]="d.overall === 'successed'" [class.danger]="d.overall !== 'successed'">{{ d.overall === 'successed' ? 'Прошло проверку' : 'Не прошло проверку' }}</span>
+        }
+        <span class="muted">{{ formatDateTime(d.createdAt) }} · {{ systemLabel(d) }}</span>
+      </div>
+
+      @if (d.status === 'ERROR') {
+        <div class="banner danger" role="status">
+          <app-icon name="alert" [size]="18" />
+          <div><b>Проверка не выполнена.</b> {{ d.errorMessage }}</div>
+        </div>
+      }
+
+      <div class="detail-top">
+        <div class="photo">
+          @if (d.photoAvailable) {
+            <img [src]="'/api/admin/history/' + d.id + '/photo'" alt="Фото из запроса" />
+          } @else {
+            <div class="photo-empty">
+              <app-icon name="image" [size]="28" />
+              <span>{{ d.photoExpired ? 'Фото удалено: истёк срок хранения' : d.source === 'WEB_TEST' ? 'Фото с тестовой страницы не сохраняется' : 'Фото не сохранено' }}</span>
+            </div>
+          }
+        </div>
+        @if (d.checks.length) {
+          <ul class="checks result">
+            @for (c of d.checks; track c.test_type) {
+              <li [class.okk]="c.result === 'successed'" [class.hard]="c.result === 'failed'">
+                <div>
+                  <span class="t">{{ types.title(c.test_type) }}</span>
+                  <span class="sr-only">: {{ c.result === 'successed' ? 'пройдено' : 'не пройдено' }}</span>
+                  @if (c.comment) { <div class="comment">{{ c.comment }}</div> }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <dl class="kv">
+        <dt>requestId</dt>
+        <dd class="mono">{{ d.id }}
+          <button type="button" class="btn btn-icon btn-sm" aria-label="Скопировать requestId" title="Скопировать requestId" (click)="copy(d.id, 'requestId')"><app-icon name="copy" [size]="16" /></button>
+        </dd>
+        <dt>Система</dt><dd>{{ systemLabel(d) }} @if (d.systemCode) { <span class="hint mono">{{ d.systemCode }}</span> }</dd>
+        <dt>Длительность</dt><dd>{{ seconds(d.durationMs) }}</dd>
+        <dt>Файл</dt><dd>{{ d.fileName || '—' }} · {{ size(d.fileSize) }} · {{ d.contentType || '—' }}</dd>
+        <dt>SHA-256 файла</dt><dd class="mono small">{{ d.photoSha256 || '—' }}</dd>
+        <dt>Модель</dt><dd class="mono">{{ d.llmModel || '—' }}</dd>
+        <dt>x-request-id шлюза</dt><dd class="mono">{{ d.llmRequestId || '—' }}</dd>
+        <dt>IP клиента</dt><dd class="mono">{{ d.clientIp || '—' }}</dd>
+      </dl>
+
+      @if (detailJson()) {
+        <div class="field">
+          <label class="row json-head">Ответ API (JSON)
+            <button type="button" class="btn btn-ghost btn-sm" (click)="copy(detailJson(), 'JSON')"><app-icon name="copy" />Копировать</button>
+          </label>
+          <pre class="code-sample json">{{ detailJson() }}</pre>
+        </div>
+        <details>
+          <summary>Ответ LLM и проверки кодом по отдельности</summary>
+          <div class="field"><label>Ответ LLM</label><pre class="code-sample json">{{ json(d.llmChecks) }}</pre></div>
+          <div class="field"><label>Проверки кодом (замечания и метрики)</label><pre class="code-sample json">{{ json(d.localChecks) }}</pre></div>
+        </details>
+      }
+    </div>
+  } @else {
+    <p class="muted">Загрузка…</p>
+  }
+  <ng-container drawer-footer>
+    <button type="button" class="btn btn-primary" (click)="close()">Закрыть</button>
+  </ng-container>
+</app-drawer>

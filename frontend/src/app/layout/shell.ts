@@ -10,12 +10,15 @@ interface NavItem {
   path: string;
   title: string;
   icon: IconName;
-  admin?: boolean;
+  /** admin — только ADMIN; auth — любой вошедший пользователь. */
+  access?: 'admin' | 'auth';
 }
 
 const NAV: NavItem[] = [
   { path: '/check', title: 'Проверка фото', icon: 'camera' },
-  { path: '/admin/users', title: 'Пользователи', icon: 'users', admin: true },
+  { path: '/history', title: 'История запросов', icon: 'history', access: 'auth' },
+  { path: '/admin/systems', title: 'Системы', icon: 'plug', access: 'admin' },
+  { path: '/admin/users', title: 'Пользователи', icon: 'users', access: 'admin' },
 ];
 
 /** Каркас страницы (AppShell): шапка, боковое меню, подзаголовок с H1, контент, футер. */
@@ -47,7 +50,8 @@ export class Shell {
   protected readonly title = computed(() => this.data().title ?? '');
   protected readonly crumb = computed(() => this.data().crumb ?? '');
 
-  protected readonly nav = computed(() => NAV.filter((i) => !i.admin || this.auth.isAdmin()));
+  protected readonly nav = computed(() => NAV.filter((i) =>
+    !i.access || (i.access === 'admin' ? this.auth.isAdmin() : !!this.auth.user())));
   protected readonly initials = computed(() => {
     const u = this.auth.user();
     if (!u) return '';

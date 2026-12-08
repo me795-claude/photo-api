@@ -1,0 +1,185 @@
+<div class="col">
+  <div class="row" style="justify-content: space-between">
+    <p class="muted" style="margin: 0">Внешние системы с доступом к API проверки фото (<span class="mono">POST /api/v1/check</span>).</p>
+    <button type="button" class="btn btn-primary" (click)="openCreate()"><app-icon name="plus" />Подключить систему</button>
+  </div>
+
+  @if (formError() && !drawer()) {
+    <div class="banner danger" role="alert"><app-icon name="alert" [size]="18" /><div>{{ formError() }}</div></div>
+  }
+
+  @if (loadError()) {
+    <div class="banner danger" role="alert">
+      <app-icon name="alert" [size]="18" />
+      <div>Список систем не загружен: {{ loadError() }} <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Повторить</button></div>
+    </div>
+  } @else if (loading() && systems().length === 0) {
+    <p class="muted">Загрузка…</p>
+  } @else if (systems().length === 0) {
+    <section class="panel">
+      <h3>Систем пока нет</h3>
+      <p class="muted" style="margin: 0">Подключите систему — сервис выпустит для неё секрет. Система передаёт идентификатор и секрет в заголовках <span class="mono">X-Client-Id</span> и <span class="mono">X-Client-Secret</span>.</p>
+    </section>
+  } @else {
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th scope="col">Система</th>
+            <th scope="col">Статус</th>
+            <th scope="col" class="hide-sm">Секрет</th>
+            <th scope="col" class="num hide-md">Лимит, в мин</th>
+            <th scope="col" class="num">Запросов за 30 дней</th>
+            <th scope="col" class="hide-md">Последний запрос</th>
+            <th scope="col"><span class="sr-only">Действия</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of systems(); track s.id) {
+            <tr [class.sel]="confirm()?.system?.id === s.id">
+              <td>
+                <div>{{ s.name }}</div>
+                <div class="hint mono">{{ s.code }}</div>
+              </td>
+              <td>
+                <span class="status-soft" [class.ok]="s.active" [class.draft]="!s.active">{{ s.active ? 'Активна' : 'Отключена' }}</span>
+              </td>
+              <td class="hide-sm">
+                @if (s.secretPrefix) {
+                  <div class="mono">{{ s.secretPrefix }}…</div>
+                  <div class="hint">выпущен {{ formatDateTime(s.secretRotatedAt) }}</div>
+                } @else {
+                  <span class="tag pending">не выпущен</span>
+                }
+              </td>
+              <td class="num hide-md">{{ s.rateLimitPerMin }}</td>
+              <td class="num">{{ s.requests30d.toLocaleString('ru-RU') }}</td>
+              <td class="hide-md">{{ formatDateTime(s.lastRequestAt) }}</td>
+              <td>
+                <div class="row actions">
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="openEdit(s)">Изменить</button>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="askConfirm(s, 'rotate')"
+                          title="Выпустить новый секрет; прежний перестанет действовать">Новый секрет</button>
+                  @if (s.active) {
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="askConfirm(s, 'block')"
+                            title="Запросы системы будут отклоняться с кодом 401">Отключить</button>
+                  } @else {
+                    <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy()" (click)="unblock(s)">Включить</button>
+                  }
+                </div>
+              </td>
+            </tr>
+            @if (confirm()?.system?.id === s.id) {
+              @let c = confirm()!;
+              <tr>
+                <td colspan="7">
+                  <div class="banner confirm" role="alertdialog" aria-labelledby="confirm-text">
+                    @if (c.action === 'block') {
+                      <div id="confirm-text"><b>Отключить доступ системы «{{ s.name }}»?</b> Её запросы сразу начнут получать ответ 401. История запросов сохранится, включить доступ можно в любой момент.</div>
+                    } @else {
+                      <div id="confirm-text"><b>Выпустить новый секрет для «{{ s.name }}»?</b> Текущий секрет перестанет действовать сразу — до замены секрета в системе её запросы будут отклоняться. Новый секрет будет показан один раз.</div>
+                    }
+                    <div class="row">
+                      <button type="button" class="btn btn-sm" [class.btn-danger]="c.action === 'block'" [class.btn-primary]="c.action === 'rotate'"
+                              [disabled]="busy()" (click)="confirmAction()">
+                        {{ c.action === 'block' ? 'Отключить' : 'Выпустить секрет' }}
+                      </button>
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="confirm.set(null)">Отмена</button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@let d = drawer();
+<app-drawer [open]="!!d" (closed)="closeDrawer()" [wide]="d?.mode === 'secret'"
+            [title]="d?.mode === 'create' ? 'Подключение системы' : d?.mode === 'edit' ? 'Изменение системы' : 'Секрет системы'">
+  @if (d?.mode === 'secret' && d; as p) {
+    @if (p.mode === 'secret') {
+      <div class="form-grid">
+        <div class="banner warn">
+          <app-icon name="alert" [size]="18" />
+          <div>
+            <b>Секрет показывается один раз.</b> Сохраните его в настройках системы «{{ p.system.name }}»: сервис хранит только хеш и показать секрет повторно не сможет.
+            @if (p.reason === 'rotated') { Прежний секрет уже не действует. }
+          </div>
+        </div>
+        <div class="field">
+          <label>X-Client-Id</label>
+          <div class="secret-box">
+            <span class="mono">{{ p.system.code }}</span>
+            <button type="button" class="btn btn-icon" aria-label="Скопировать идентификатор" title="Скопировать идентификатор" (click)="copy(p.system.code, 'Идентификатор')">
+              <app-icon name="copy" />
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <label>X-Client-Secret</label>
+          <div class="secret-box">
+            <span class="mono">{{ p.secret }}</span>
+            <button type="button" class="btn btn-icon" aria-label="Скопировать секрет" title="Скопировать секрет" (click)="copy(p.secret, 'Секрет')">
+              <app-icon name="copy" />
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Пример запроса</label>
+          <pre class="code-sample">{{ curl(p.system.code, p.secret) }}</pre>
+          <span class="hint">Ответ — JSON с результатом по 9 требованиям; описание полей — в Swagger UI (<span class="mono">/api/docs</span>).</span>
+        </div>
+      </div>
+    }
+  } @else {
+    <form class="form-grid" [formGroup]="form" (ngSubmit)="save()" id="system-form" novalidate>
+      @if (formError()) {
+        <div class="banner danger" role="alert"><app-icon name="alert" [size]="18" /><div>{{ formError() }}</div></div>
+      }
+      <div class="field">
+        <label for="s-name">Название <span class="req">*</span></label>
+        <input id="s-name" class="input" formControlName="name" autocomplete="off" [class.is-error]="fieldInvalid('name')" placeholder="Кадровый портал" />
+        @if (fieldInvalid('name')) { <span class="hint err">{{ fieldErrors()['name'] || 'Обязательно, до 200 символов.' }}</span> }
+      </div>
+      <div class="field">
+        <label for="s-code">Идентификатор (X-Client-Id) <span class="req">*</span></label>
+        <input id="s-code" class="input mono" formControlName="code" autocomplete="off" [class.is-error]="fieldInvalid('code')" placeholder="hr-portal" aria-describedby="s-code-hint" />
+        <span id="s-code-hint" class="hint" [class.err]="fieldInvalid('code')">
+          {{ fieldErrors()['code'] || (d?.mode === 'edit' ? 'Идентификатор после создания не меняется.' : 'От 2 до 64 символов: латинские буквы, цифры, точка, дефис, подчёркивание.') }}
+        </span>
+      </div>
+      <div class="field">
+        <label for="s-desc">Описание</label>
+        <textarea id="s-desc" class="input" rows="3" formControlName="description" placeholder="Для чего система проверяет фото"></textarea>
+        @if (fieldInvalid('description')) { <span class="hint err">{{ fieldErrors()['description'] || 'До 2000 символов.' }}</span> }
+      </div>
+      <div class="field">
+        <label for="s-contact">Ответственный</label>
+        <input id="s-contact" class="input" formControlName="contact" autocomplete="off" placeholder="ФИО, почта или подразделение" />
+      </div>
+      <div class="field">
+        <label for="s-rate">Лимит запросов в минуту <span class="req">*</span></label>
+        <input id="s-rate" class="input" type="number" min="1" max="10000" step="1" formControlName="rateLimitPerMin" [class.is-error]="fieldInvalid('rateLimitPerMin')" style="max-width: 160px" />
+        <span class="hint" [class.err]="fieldInvalid('rateLimitPerMin')">{{ rateHint() }}</span>
+      </div>
+      @if (d?.mode === 'create') {
+        <div class="banner info"><app-icon name="key" [size]="18" /><div>После создания сервис выпустит секрет и покажет его один раз.</div></div>
+      }
+    </form>
+  }
+
+  <ng-container drawer-footer>
+    @if (d?.mode === 'secret') {
+      <button type="button" class="btn btn-primary" (click)="closeDrawer()">Секрет сохранён</button>
+    } @else {
+      <button type="button" class="btn btn-secondary" (click)="closeDrawer()">Отмена</button>
+      <button type="submit" form="system-form" class="btn btn-primary" [disabled]="busy()">
+        {{ d?.mode === 'create' ? 'Подключить' : 'Сохранить' }}
+      </button>
+    }
+  </ng-container>
+</app-drawer>

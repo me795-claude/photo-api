@@ -14,6 +14,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
@@ -57,6 +58,11 @@ public class ApiExceptionHandler {
         ProblemDetail p = problem(HttpStatus.BAD_REQUEST, "VALIDATION", "Проверьте заполнение полей.");
         p.setProperty("fields", fields);
         return p;
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail typeMismatch(MethodArgumentTypeMismatchException e) {
+        return problem(HttpStatus.BAD_REQUEST, "BAD_PARAMETER", "Недопустимое значение параметра «" + e.getName() + "».");
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

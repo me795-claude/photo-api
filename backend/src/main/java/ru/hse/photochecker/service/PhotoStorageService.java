@@ -17,6 +17,7 @@ import ru.hse.photochecker.config.CheckProperties;
 /**
  * Фото из запросов внешних систем — в томе Docker (ТЗ, 11): {каталог}/гггг/мм/дд/{requestId}.{расширение}.
  * В истории хранится относительный путь. Срок хранения и очистка — этап 4.
+ * Читать фото можно только по пути из истории и только внутри каталога хранения.
  */
 @Service
 public class PhotoStorageService {
@@ -51,5 +52,17 @@ public class PhotoStorageService {
             log.warn("Фото запроса {} не сохранено в {}: {}", requestId, root, e.toString());
             return null;
         }
+    }
+
+    /** Файл фото по пути из истории; пусто — хранение отключено, срок истёк или файл удалён. */
+    public java.util.Optional<Path> resolve(String relative) {
+        if (root == null || relative == null || relative.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        Path file = root.resolve(relative).normalize();
+        if (!file.startsWith(root) || !Files.isRegularFile(file)) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(file);
     }
 }

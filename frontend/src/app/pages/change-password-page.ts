@@ -91,7 +91,7 @@ export class ChangePasswordPage {
       const { currentPassword, newPassword } = this.form.getRawValue();
       const user = await this.auth.changePassword(currentPassword, newPassword);
       this.toast.show('Пароль изменён.');
-      await this.router.navigateByUrl(user.role === 'ADMIN' ? '/admin/users' : '/check');
+      await this.router.navigateByUrl('/history');
     } catch (e) {
       this.error.set(toProblem(e).detail);
     } finally {

@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export type IconName =
-  | 'camera' | 'users' | 'login' | 'logout' | 'plus' | 'copy' | 'close' | 'info' | 'alert' | 'check' | 'key' | 'lock' | 'edit';
+  | 'camera' | 'users' | 'login' | 'logout' | 'plus' | 'copy' | 'close' | 'info' | 'alert' | 'check' | 'key' | 'lock' | 'edit'
+  | 'plug' | 'history' | 'download' | 'refresh' | 'image';
 
 /**
  * Линейные иконки по правилам дизайн-системы: viewBox 24, stroke 1.8, currentColor.
@@ -27,6 +28,11 @@ export type IconName =
         @case ('check') { <path d="M5 12.5l4.5 4.5L19 7"/> }
         @case ('key') { <circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/> }
         @case ('lock') { <rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/> }
+        @case ('plug') { <path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/> }
+        @case ('history') { <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4"/><path d="M12 7.5V12l3 2"/> }
+        @case ('download') { <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/> }
+        @case ('refresh') { <path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.5 4.5M20 20v-3.5h-3.5"/> }
+        @case ('image') { <rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20 16l-5-5-8 8.5"/> }
         @case ('edit') { <path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/> }
       }
     </svg>`,
