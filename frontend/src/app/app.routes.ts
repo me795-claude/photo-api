@@ -28,6 +28,20 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/change-password-page').then((m) => m.ChangePasswordPage),
       },
       {
+        path: 'history',
+        title: 'История запросов — Проверка фото на пропуск',
+        data: { title: 'История запросов', crumb: 'Журнал' },
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/history-page').then((m) => m.HistoryPage),
+      },
+      {
+        path: 'admin/systems',
+        title: 'Системы — Проверка фото на пропуск',
+        data: { title: 'Подключённые системы', crumb: 'Администрирование' },
+        canActivate: [authGuard, roleGuard('ADMIN')],
+        loadComponent: () => import('./pages/systems-page').then((m) => m.SystemsPage),
+      },
+      {
         path: 'admin/users',
         title: 'Пользователи — Проверка фото на пропуск',
         data: { title: 'Пользователи', crumb: 'Администрирование' },

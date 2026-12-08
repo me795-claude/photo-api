@@ -57,7 +57,7 @@ export class LoginPage {
     try {
       const { login, password } = this.form.getRawValue();
       const user = await this.auth.login(login, password);
-      const target = user.mustChangePassword ? '/change-password' : (this.returnUrl() || '/admin/users');
+      const target = user.mustChangePassword ? '/change-password' : (this.returnUrl() || '/history');
       await this.router.navigateByUrl(target);
     } catch (e) {
       this.error.set(toProblem(e).detail);

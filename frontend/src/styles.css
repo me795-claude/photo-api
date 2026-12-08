@@ -20,3 +20,9 @@ h1, h2, h3 { margin: 0; }
 @media (max-width: 700px) {
   .hide-sm, .hide-md { display: none; }
 }
+
+.code-sample {
+  margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--morn-3); overflow-x: auto;
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+textarea.input { resize: vertical; min-height: 72px; }

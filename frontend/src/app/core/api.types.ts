@@ -72,3 +72,93 @@ export interface TestTypeInfo {
   title: string;
   description: string;
 }
+
+/** Подключённая система (раздел «Системы»). */
+export interface ClientSystem {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  contact: string;
+  active: boolean;
+  rateLimitPerMin: number;
+  secretPrefix: string | null;
+  secretRotatedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  requests30d: number;
+  lastRequestAt: string | null;
+}
+
+export interface ClientSystemWithSecret {
+  system: ClientSystem;
+  secret: string;
+}
+
+export interface SystemOption {
+  id: number;
+  code: string;
+  name: string;
+  active: boolean;
+}
+
+export type CheckStatus = 'SUCCESS' | 'ERROR';
+export type CheckSource = 'API' | 'WEB_TEST';
+
+export interface HistoryItem {
+  id: string;
+  createdAt: string;
+  systemId: number | null;
+  systemCode: string | null;
+  systemName: string | null;
+  source: CheckSource;
+  status: CheckStatus;
+  overall: Verdict | null;
+  durationMs: number | null;
+  fileName: string | null;
+  fileSize: number | null;
+  errorMessage: string | null;
+  failedTypes: string[];
+  hasPhoto: boolean;
+}
+
+export interface HistoryPage {
+  items: HistoryItem[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+export interface HistoryStats {
+  total: number;
+  successed: number;
+  failed: number;
+  errors: number;
+  avgDurationMs: number | null;
+}
+
+export interface HistoryDetail {
+  id: string;
+  createdAt: string;
+  finishedAt: string | null;
+  durationMs: number | null;
+  systemId: number | null;
+  systemCode: string | null;
+  systemName: string | null;
+  source: CheckSource;
+  status: CheckStatus;
+  overall: Verdict | null;
+  checks: CheckItem[];
+  llmChecks: unknown;
+  localChecks: unknown;
+  errorMessage: string | null;
+  photoAvailable: boolean;
+  photoExpired: boolean;
+  photoSha256: string | null;
+  fileName: string | null;
+  fileSize: number | null;
+  contentType: string | null;
+  llmModel: string | null;
+  llmRequestId: string | null;
+  clientIp: string | null;
+}

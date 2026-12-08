@@ -11,7 +11,7 @@
 | `prototype/` | прототип на Python (FastAPI): промпт, проверки кодом, тестовый набор из 25 фото |
 | `tools/` | `run_testset.py` — прогон тестового набора через работающий сервис |
 
-## Что готово (этапы 1–2 из 4)
+## Что готово (этапы 1–3 из 4)
 
 - Схема БД целиком (пользователи, подключённые системы, история запросов, журнал действий) — Flyway `V1__init.sql`.
 - Первичный администратор из `.env` с обязательной сменой пароля при первом входе.
@@ -25,7 +25,11 @@
 - Каждый запрос записывается в историю (`check_request`) — и успешный, и со сбоем; фото от систем сохраняется в том `photos`, с тестовой страницы — нет.
 - Лимиты: на систему (`rate_limit_per_min`), на IP для тестовой страницы, не более `CHECK_MAX_CONCURRENT` одновременных запросов к LLM.
 
-Дальше: этап 3 — подключённые системы и история запросов в интерфейсе, этап 4 — эксплуатация (ТЗ, раздел 13). Пока раздела «Системы» нет, систему можно добавить SQL-запросом (секрет — bcrypt-хеш).
+- Раздел «Системы» (ADMIN): подключение, изменение, отключение; секрет — 32 случайных байта в base64url, показывается один раз, в базе — bcrypt-хеш и первые 6 символов; перевыпуск сразу отменяет прежний секрет.
+- Раздел «История запросов» (ADMIN и VIEWER): фильтры по системе, статусу, вердикту и периоду (сохраняются в адресе страницы), полоса показателей, 20/50/100 записей на странице, карточка запроса с фото, результатом по пунктам и JSON, выгрузка в XLSX по текущим фильтрам (до 100 000 строк).
+- Журнал действий (`audit_log`, без интерфейса): изменения пользователей и систем, перевыпуск секретов, отказы в доступе к API, просмотр фото и выгрузки истории.
+
+Дальше: этап 4 — очистка фото по сроку хранения, мониторинг, инструкция по установке, приёмочные испытания (ТЗ, раздел 13).
 
 ## Запуск в Docker
 
@@ -114,6 +118,8 @@ curl -F file=@photo.jpg -H "X-Client-Id: hr-portal" -H "X-Client-Secret: ..." ht
 | POST | `/api/public/check`, GET `/api/public/test-types` | тестовая страница (CSRF, лимит на IP) |
 | GET | `/api/admin/llm/status` | вошедший пользователь: доступность шлюза и модели |
 
+Новой системе секрет выдаётся в разделе «Системы» — показывается один раз.
+
 | Код | `code` | Когда |
 |---|---|---|
 | 400 | `NO_FILE`, `EMPTY_FILE`, `NOT_AN_IMAGE`, `UNSUPPORTED_FORMAT`, `IMAGE_TOO_LARGE` | файл не подходит |
@@ -125,6 +131,8 @@ curl -F file=@photo.jpg -H "X-Client-Id: hr-portal" -H "X-Client-Secret: ..." ht
 
 ## API веб-интерфейса
 
+Период `from`/`to` — моменты времени ISO 8601, полуинтервал `[from, to)`.
+
 | Метод | Путь | Доступ |
 |---|---|---|
 | POST | `/api/auth/login`, `/api/auth/logout` | все |
@@ -133,6 +141,12 @@ curl -F file=@photo.jpg -H "X-Client-Id: hr-portal" -H "X-Client-Secret: ..." ht
 | GET, POST | `/api/admin/users` | ADMIN |
 | PUT | `/api/admin/users/{id}` | ADMIN |
 | POST | `/api/admin/users/{id}/block`, `/unblock`, `/reset-password` | ADMIN |
+| GET, POST | `/api/admin/systems` | ADMIN |
+| PUT | `/api/admin/systems/{id}` | ADMIN |
+| POST | `/api/admin/systems/{id}/block`, `/unblock`, `/rotate-secret` | ADMIN |
+| GET | `/api/admin/history` (`systemId`, `source`, `status`, `overall`, `from`, `to`, `page`, `size`) | ADMIN, VIEWER |
+| GET | `/api/admin/history/stats`, `/export` (те же фильтры, XLSX) | ADMIN, VIEWER |
+| GET | `/api/admin/history/{id}`, `/{id}/photo`, `/api/admin/history/systems` | ADMIN, VIEWER |
 | GET | `/actuator/health` | все |
 
 Ошибки — `application/problem+json` с полями `code` и `detail` (для формы — ещё `fields`). Swagger UI — `/api/docs` после входа.

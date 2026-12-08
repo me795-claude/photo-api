@@ -36,12 +36,15 @@ public class ClientAuthService {
     private final ClientSystemReadRepository systems;
     private final PasswordService passwords;
     private final Clock clock;
+    private final AuditService audit;
     private final Map<Long, Verified> cache = new ConcurrentHashMap<>();
 
-    public ClientAuthService(ClientSystemReadRepository systems, PasswordService passwords, Clock clock) {
+    public ClientAuthService(ClientSystemReadRepository systems, PasswordService passwords, Clock clock,
+                             AuditService audit) {
         this.systems = systems;
         this.passwords = passwords;
         this.clock = clock;
+        this.audit = audit;
     }
 
     public ClientSystem authenticate(String clientId, String secret, String clientIp) {
@@ -51,7 +54,8 @@ public class ClientAuthService {
         }
         ClientSystem system = systems.findByCode(clientId.strip()).orElse(null);
         if (system == null || !system.active() || system.secretHash() == null) {
-            reject(clientId, clientIp, system == null ? "система не найдена" : !system.active() ? "система отключена" : "секрет не выпущен");
+            reject(clientId, system, clientIp,
+                    system == null ? "система не найдена" : !system.active() ? "система отключена" : "секрет не выпущен");
         }
         String digest = sha256(secret);
         Instant now = clock.instant();
@@ -61,14 +65,24 @@ public class ClientAuthService {
         }
         if (!passwords.matches(secret, system.secretHash())) {
             cache.remove(system.id());
-            reject(clientId, clientIp, "неверный секрет");
+            reject(clientId, system, clientIp, "неверный секрет");
         }
         cache.put(system.id(), new Verified(system.secretHash(), digest, now.plus(CACHE_TTL)));
         return system;
     }
 
-    private static void reject(String clientId, String ip, String reason) {
+    /** Отказ — в журнал (ТЗ, 4.1: «журнал отказов», без фото) и в лог; клиенту причина не раскрывается. */
+    private void reject(String clientId, ClientSystem system, String ip, String reason) {
         log.warn("Отказ в доступе к API: X-Client-Id={}, IP={}, причина: {}", clientId, ip, reason);
+        Map<String, String> details = new java.util.LinkedHashMap<>();
+        details.put("clientId", clientId.length() > 64 ? clientId.substring(0, 64) : clientId);
+        details.put("ip", ip);
+        details.put("reason", reason);
+        try {
+            audit.log(null, "API_AUTH_REJECTED", "CLIENT_SYSTEM", system == null ? null : system.id(), details);
+        } catch (RuntimeException e) {
+            log.error("Отказ не записан в журнал", e);
+        }
         throw new ServiceException(HttpStatus.UNAUTHORIZED, "INVALID_CLIENT", INVALID);
     }
 
